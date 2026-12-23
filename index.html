@@ -79,15 +79,21 @@
     50%{transform:scale(1.13) translateY(-3px)}
   }
 
-  /* 首次触摸提示 */
-  .starthint{
-    position:fixed;left:0;right:0;top:50%;z-index:6;text-align:center;pointer-events:none;
-    color:rgba(255,214,235,.72);font-size:13px;letter-spacing:.34em;text-indent:.34em;
-    animation:breathe 2.4s ease-in-out infinite;transition:opacity .5s;
-    text-shadow:0 0 18px rgba(255,120,190,.7);
+  /* 角落漂浮的 love you：粉红 + 闪烁 + 跳跃 + 漂移 */
+  .ft{
+    position:fixed;z-index:3;pointer-events:none;
+    font-family:"Segoe Script","Bradley Hand","Brush Script MT","Snell Roundhand",cursive;
+    color:#ff9ccd;letter-spacing:.08em;white-space:nowrap;
+    text-shadow:0 0 12px rgba(255,120,190,.85),0 0 22px rgba(255,100,180,.4);
   }
-  .starthint.gone{opacity:0}
-  @keyframes breathe{0%,100%{opacity:.35}50%{opacity:.95}}
+  .ft.f1{left:14px;  top:calc(env(safe-area-inset-top,0px) + 58px);  font-size:15px; animation:ftDriftL 6s ease-in-out infinite, ftJump 2.4s ease-in-out infinite, ftBlink 2.6s ease-in-out infinite;}
+  .ft.f2{left:22px;  top:calc(env(safe-area-inset-top,0px) + 112px); font-size:12px; animation:ftDriftR 7.5s ease-in-out infinite, ftJump 2.9s .5s ease-in-out infinite, ftBlink 3.1s .4s ease-in-out infinite;}
+  .ft.f3{right:14px; top:calc(env(safe-area-inset-top,0px) + 86px);  font-size:14px; animation:ftDriftR 6.6s ease-in-out infinite, ftJump 2.6s .3s ease-in-out infinite, ftBlink 2.8s .2s ease-in-out infinite;}
+  .ft.f4{right:22px; top:calc(env(safe-area-inset-top,0px) + 138px); font-size:12px; animation:ftDriftL 7.2s ease-in-out infinite, ftJump 3.1s .7s ease-in-out infinite, ftBlink 3.4s .6s ease-in-out infinite;}
+  @keyframes ftDriftL{0%,100%{transform:translate(0,0)}50%{transform:translate(12px,14px)}}
+  @keyframes ftDriftR{0%,100%{transform:translate(0,0)}50%{transform:translate(-12px,12px)}}
+  @keyframes ftJump{0%,100%{margin-top:0}50%{margin-top:-9px}}
+  @keyframes ftBlink{0%,100%{opacity:.32}50%{opacity:1}}
 
   .sound{
     position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:7;
@@ -115,7 +121,8 @@
     padding:30px 26px 26px;
     border-radius:3px;
     background:
-      radial-gradient(120% 90% at 20% 0%, rgba(255,255,255,.9), transparent 60%),
+      linear-gradient(rgba(255,248,252,.64), rgba(255,240,248,.64)),
+      url('assets/letter-bg.jpg') center/cover no-repeat,
       linear-gradient(160deg,#fffdf4 0%,#fbf4dd 46%,#f6ebcd 100%);
     box-shadow:
       0 0 0 1px rgba(255,255,255,.7) inset,
@@ -161,7 +168,10 @@
   <div class="aurora"></div>
   <canvas id="cv"></canvas>
 
-  <div class="starthint" id="startHint">轻 触 屏 幕 开 始</div>
+  <span class="ft f1">love you</span>
+  <span class="ft f2">love you</span>
+  <span class="ft f3">love you</span>
+  <span class="ft f4">love you</span>
 
   <div class="titles">
     <svg class="l1" viewBox="0 0 620 110" preserveAspectRatio="xMidYMid meet">
@@ -247,6 +257,7 @@ function buildTree(){
     var rr = TREE_R*Math.pow(1-h, 1.0);
     rr *= 1 + 0.24*Math.exp(-Math.pow((u-0.04)/0.20,2));   // 每层下沿向外撑开
     if(Math.random()>0.80) rr *= 1 + Math.random()*0.16;   // 边缘毛糙
+    if(h>0.86 && Math.random()<0.45) continue;            // 树尖稀疏一点，避免堆成亮柱
     var fringe = u < 0.09;
     var depth = 0.52 + 0.48*Math.sqrt(Math.random());      // 向内的体积感
     var ang = Math.random()*Math.PI*2;
@@ -280,19 +291,34 @@ function buildRibbon(){
 function buildHeart(){
   heart2D.length=0;
   var N = LOW?700:1200, S=32;
-  var guard=0;
-  while(heart2D.length<N && guard<N*60){
+  // 轮廓：心形参数方程描边，两个圆弧和下尖更清晰
+  var rimN=Math.floor(N*0.42);
+  for(var i=0;i<rimN;i++){
+    var t=i/rimN*Math.PI*2;
+    var hx=16*Math.pow(Math.sin(t),3);
+    var hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+    heart2D.push({
+      x: hx/16*S*1.42,
+      y: -hy/16*S*1.42,
+      ph: Math.random()*6.283,
+      sz: 1.1+Math.random()*1.5
+    });
+  }
+  // 内部：心形隐函数随机填充
+  var inner=N-rimN, placed=0, guard=0;
+  while(placed<inner && guard<N*80){
     guard++;
-    var X=(Math.random()*2-1)*1.32;
-    var Y=(Math.random()*2-1)*1.32;
-    var t=X*X+Y*Y-1;
-    if(t*t*t - X*X*Y*Y*Y <= 0){
+    var X=(Math.random()*2-1)*1.15;
+    var Y=(Math.random()*2-1)*1.15;
+    var tt=X*X+Y*Y-1;
+    if(tt*tt*tt - X*X*Y*Y*Y <= 0){
       heart2D.push({
         x: X*S*1.42,
         y: -Y*S*1.42,
         ph: Math.random()*6.283,
-        sz: 0.8+Math.random()*1.9
+        sz: 0.8+Math.random()*1.7
       });
+      placed++;
     }
   }
 }
@@ -561,7 +587,6 @@ function endPointer(e){
   if(!started){
     started=true;
     unlockAudio();
-    document.getElementById('startHint').classList.add('gone');
     var f=document.getElementById('flash');
     f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     ringBurst(W*0.5, H*0.46);
@@ -684,15 +709,20 @@ function drawTree(now){
     var p=treePts[j];
     var q=project(p.x,p.y,p.z);
     if(!q) continue;
-    var tw=0.60+0.40*Math.sin(now*p.sp*0.001+p.ph);
+    var topness=(TREE_H*0.5-p.y)/TREE_H;              // 0 树底 → 1 树顶
+    var dimTop = topness>0.80 ? Math.max(0.30, 1-(topness-0.80)/0.20*0.70) : 1;
+    var tw=(0.60+0.40*Math.sin(now*p.sp*0.001+p.ph))*dimTop;
+    var cc=p.c;
+    if(dimTop<1 && cc===2) cc=1;                      // 树尖去掉最白的粉白
     var lv=Math.round(depthLv(q.d)*0.72 + tw*0.95);
+    if(dimTop<1) lv=Math.min(lv, topness>0.9?0:1);     // 树尖压暗亮度档
     if(lv>3) lv=3; if(lv<0) lv=0;
     var sz=Math.max(0.75, p.sz*q.s*2.0);
-    bk[p.c*4+lv].push(q.x,q.y,sz);
+    bk[cc*4+lv].push(q.x,q.y,sz);
 
-    if((j%92===0) && q.d<820){
+    if((j%92===0) && q.d<820 && dimTop>=1){
       var hs=(16+p.sz*8)*q.s*1.7;
-      ctx.globalAlpha=0.10+0.10*tw;
+      ctx.globalAlpha=(0.10+0.10*tw);
       ctx.drawImage(glowSpr, q.x-hs/2, q.y-hs/2, hs, hs);
     }
   }
