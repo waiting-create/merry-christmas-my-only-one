@@ -295,7 +295,7 @@ function buildHeart(){
   heart2D.length=0;
   var N = LOW?700:1200, S=32;
   // 内部：心形隐函数随机填充，饱满包裹成一团；d 记离中心的距离（0 中心 → 1 边缘）
-  var innerN=Math.floor(N*0.66), placed=0, guard=0;
+  var innerN=Math.floor(N*0.62), placed=0, guard=0;
   while(placed<innerN && guard<N*80){
     guard++;
     var X=(Math.random()*2-1)*1.15;
@@ -313,17 +313,18 @@ function buildHeart(){
       placed++;
     }
   }
-  // 边界：贴着心形参数曲线的一圈粉白亮粒子，轮廓清晰
+  // 边缘：沿心形曲线铺一圈密集粒子（带少量内缩抖动），靠密度勾出轮廓，不做白色亮边
   var rimN=N-innerN;
   for(var i=0;i<rimN;i++){
     var t=i/rimN*Math.PI*2;
     var hx=16*Math.pow(Math.sin(t),3);
     var hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+    var band=0.90+Math.random()*0.10;
     heart2D.push({
-      x: hx/16*S*1.42,
-      y: -hy/16*S*1.42,
+      x: hx/16*S*1.42*band,
+      y: -hy/16*S*1.42*band,
       ph: Math.random()*6.283,
-      sz: 1.2+Math.random()*1.4,
+      sz: 1.0+Math.random()*1.5,
       rim: true, d: 1
     });
   }
@@ -841,16 +842,16 @@ function drawHeart(now){
     var x=q.x+h.x*sc, y=q.y+h.y*sc;
     var lv = tw>0.82?3:(tw>0.55?2:(tw>0.3?1:0));
     if(h.rim){
-      // 边界：粉白亮粒子，轮廓清晰
-      var lvR=Math.min(3, lv+1);
-      var szR=Math.max(1.2, h.sz*sc*1.7);
-      ctx.fillStyle = fillStr[2*4 + lvR];
+      // 边缘：同色系浅粉粒子，靠密度成轮廓，不跳白亮边
+      var lvR=Math.min(2, lv);
+      var szR=Math.max(1, h.sz*sc*1.5);
+      ctx.fillStyle = fillStr[1*4 + lvR];
       ctx.fillRect(x,y,szR,szR);
     }else{
       // 内部：中心更闪更亮，越靠边缘越淡
       var center=1-h.d;
       var lvI=Math.min(3, Math.round(lv + center*1.6));
-      var cc= center>0.55 ? 0 : (center>0.25 ? 1 : 2);
+      var cc= center>0.55 ? 0 : 1;
       var szI=Math.max(1, h.sz*sc*(1.25+center*0.9));
       ctx.fillStyle = fillStr[cc*4 + lvI];
       ctx.fillRect(x,y,szI,szI);
