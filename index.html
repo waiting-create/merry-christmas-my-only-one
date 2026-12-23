@@ -121,9 +121,8 @@
     padding:30px 26px 26px;
     border-radius:3px;
     background:
-      linear-gradient(rgba(255,248,252,.64), rgba(255,240,248,.64)),
       url('assets/letter-bg.jpg') center/cover no-repeat,
-      linear-gradient(160deg,#fffdf4 0%,#fbf4dd 46%,#f6ebcd 100%);
+      #fff;
     box-shadow:
       0 0 0 1px rgba(255,255,255,.7) inset,
       0 0 46px rgba(255,150,205,.55),
@@ -291,22 +290,9 @@ function buildRibbon(){
 function buildHeart(){
   heart2D.length=0;
   var N = LOW?700:1200, S=32;
-  // 轮廓：心形参数方程描边，两个圆弧和下尖更清晰
-  var rimN=Math.floor(N*0.42);
-  for(var i=0;i<rimN;i++){
-    var t=i/rimN*Math.PI*2;
-    var hx=16*Math.pow(Math.sin(t),3);
-    var hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
-    heart2D.push({
-      x: hx/16*S*1.42,
-      y: -hy/16*S*1.42,
-      ph: Math.random()*6.283,
-      sz: 1.1+Math.random()*1.5
-    });
-  }
-  // 内部：心形隐函数随机填充
-  var inner=N-rimN, placed=0, guard=0;
-  while(placed<inner && guard<N*80){
+  // 内部：心形隐函数随机填充，饱满包裹成一团
+  var innerN=Math.floor(N*0.70), placed=0, guard=0;
+  while(placed<innerN && guard<N*80){
     guard++;
     var X=(Math.random()*2-1)*1.15;
     var Y=(Math.random()*2-1)*1.15;
@@ -316,10 +302,25 @@ function buildHeart(){
         x: X*S*1.42,
         y: -Y*S*1.42,
         ph: Math.random()*6.283,
-        sz: 0.8+Math.random()*1.7
+        sz: 0.8+Math.random()*1.7,
+        rim: false
       });
       placed++;
     }
+  }
+  // 边缘：贴着心形曲线的一圈稍亮粒子，轻轻勾出形状（不做粗描边）
+  var rimN=N-innerN;
+  for(var i=0;i<rimN;i++){
+    var t=i/rimN*Math.PI*2;
+    var hx=16*Math.pow(Math.sin(t),3);
+    var hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+    heart2D.push({
+      x: hx/16*S*1.42,
+      y: -hy/16*S*1.42,
+      ph: Math.random()*6.283,
+      sz: 1.2+Math.random()*1.4,
+      rim: true
+    });
   }
 }
 
@@ -835,7 +836,12 @@ function drawHeart(now){
     var x=q.x+h.x*sc, y=q.y+h.y*sc;
     var sz=Math.max(1, h.sz*sc*1.6);
     var lv = tw>0.82?3:(tw>0.55?2:(tw>0.3?1:0));
-    ctx.fillStyle = fillStr[ (i%3===0?1:2)*4 + lv ];
+    if(h.rim){
+      // 边缘粒子：浅粉、更亮，轻轻勾出爱心形状
+      ctx.fillStyle = fillStr[1*4 + Math.min(3,lv+1)];
+    }else{
+      ctx.fillStyle = fillStr[ (i%3===0?1:2)*4 + lv ];
+    }
     ctx.fillRect(x,y,sz,sz);
   }
   // 心形柔光
