@@ -294,32 +294,30 @@ function buildRibbon(){
 function buildHeart(){
   heart2D.length=0;
   var N = LOW?700:1200, S=32;
-  var innerN=Math.floor(N*0.72), placed=0, guard=0;
-  // 主体：心形隐函数内随机填充；d 记离中心的距离（0 中心 → 1 边缘）
-  while(placed<innerN && guard<N*80){
-    guard++;
-    var X=(Math.random()*2-1)*1.15;
-    var Y=(Math.random()*2-1)*1.15;
-    var tt=X*X+Y*Y-1;
-    if(tt*tt*tt - X*X*Y*Y*Y <= 0){
-      var d=Math.min(1, Math.sqrt(X*X+Y*Y)/1.15);
-      heart2D.push({
-        x: X*S*1.42,
-        y: -Y*S*1.42,
-        ph: Math.random()*6.283,
-        sz: 0.8+Math.random()*1.7,
-        d: d
-      });
-      placed++;
-    }
+  // 主体：沿标准心形参数曲线做径向随机采样，内部填实、边界保持标准心形
+  var fillN=Math.floor(N*0.75);
+  for(var i=0;i<fillN;i++){
+    var r=Math.sqrt(Math.random());
+    var t=Math.random()*Math.PI*2;
+    var hx=16*Math.pow(Math.sin(t),3);
+    var hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+    var jx=(Math.random()-0.5)*0.025*S*1.42;
+    var jy=(Math.random()-0.5)*0.025*S*1.42;
+    heart2D.push({
+      x: hx/16*S*1.42*r + jx,
+      y: -hy/16*S*1.42*r + jy,
+      ph: Math.random()*6.283,
+      sz: 0.8+Math.random()*1.7,
+      d: r
+    });
   }
-  // 贴边一层粒子：与内部同色系、同一套明暗规则，只是让边缘更密，不做描边
-  var edgeN=N-innerN;
+  // 最外圈：沿标准曲线铺一圈同色系粒子，让轮廓干净对称（不做描边）
+  var edgeN=N-fillN;
   for(var i=0;i<edgeN;i++){
     var t=i/edgeN*Math.PI*2;
     var hx=16*Math.pow(Math.sin(t),3);
     var hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
-    var band=0.86+Math.random()*0.14;
+    var band=0.95+Math.random()*0.05;
     heart2D.push({
       x: hx/16*S*1.42*band,
       y: -hy/16*S*1.42*band,
